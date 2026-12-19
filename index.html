@@ -117,7 +117,7 @@ dialog{background:var(--bg);color:var(--fg);border:3px solid var(--red);max-widt
 <ul id="songs"></ul>
 </section>
 </main>
-<aside id="rank"><h2>🏆 TOP 30</h2><button id="rr">Actualizar ranking</button><p id="rm" role="status"></p><ol id="rl"></ol></aside>
+<aside id="rank"><h2>🏆 TOP 30</h2><p class="pn">Solo suman puntos las partidas con 20 canciones o más.</p><button id="rr">Actualizar ranking</button><p id="rm" role="status"></p><ol id="rl"></ol></aside>
 <dialog id="dAuth"><form id="fa"><h2 id="ah">Iniciar sesión</h2>
 <div class="row"><button type="button" id="bE" class="main">Entrar</button><button type="button" id="bR">Crear cuenta</button></div>
 <input id="an" placeholder="Nombre de jugador (2 a 20 letras)" maxlength="20" autocomplete="nickname" hidden>
@@ -243,7 +243,7 @@ function play(sec){
  n.start(0,off,sec);
 }
 function end(ok){
- done=true;if(ok){score+=P[lvl];window.addPts&&addPts(P[lvl])}draw();
+ done=true;if(ok){score+=P[lvl];window.addPts&&songs.length>=20&&addPts(P[lvl])}draw();
  $('msg').textContent=(ok?'¡Correcto! +'+P[lvl]+'. ':'Fallaste. ')+'Era «'+cur.n+'».';
  $('send').disabled=$('skip').disabled=true;$('next').hidden=false;play(16);
 }
@@ -459,7 +459,7 @@ function plMsg(t){document.querySelectorAll('.pl .pm').forEach(p=>p.textContent=
 function plBusy(b){document.querySelectorAll('.pl .pb').forEach(x=>{x.disabled=b;x.textContent=b?'Cargando…':'Cargar'})}
 function refresh(){
  const y=songs.filter(s=>s.yt).length;
- $('count').textContent=songs.length?songs.length+' canciones cargadas'+(y?' ('+y+' de YouTube)':''):'Aún no hay canciones. Necesitas al menos 2.';
+ $('count').textContent=songs.length?songs.length+' canciones cargadas'+(y?' ('+y+' de YouTube)':'')+(songs.length<20?'. Para sumar al ranking necesitas 20 o más.':''):'Aún no hay canciones. Necesitas al menos 2.';
  $('start').disabled=songs.length<2;
  document.querySelectorAll('.pl .pc').forEach(b=>b.hidden=!y);
  list();
