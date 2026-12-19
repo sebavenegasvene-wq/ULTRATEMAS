@@ -99,6 +99,7 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
 <div id="sp" hidden><p id="spt"></p><iframe id="spf" title="Reproductor de Spotify" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" height="352"></iframe><p class="pn">Spotify no permite usar sus canciones en el quiz. Aquí suena con su reproductor oficial (sin sesión iniciada, solo previews de 30 s).</p><button id="spx">Quitar Spotify</button></div>
 <p id="title">Elige una canción</p>
 <canvas id="viz" width="480" height="90" aria-hidden="true"></canvas>
+<div id="vizrow" hidden><button id="vizbtn">Barras al ritmo real (compartir audio de esta pestaña)</button><p class="pn" id="vizmsg"></p></div>
 <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Posición">
 <p id="time">0:00 / 0:00</p>
 <div class="row"><button id="prev">Anterior</button><button id="pp" class="main">Reproducir</button><button id="nx">Siguiente</button></div>
@@ -252,7 +253,7 @@ function fit(){
 }
 new ResizeObserver(fit).observe(document.querySelector('main'));addEventListener('resize',fit);
 /* ===== Playlists de YouTube / Spotify ===== */
-let ytBg=false,ytp,ytReady,ytMode='',ytT,ytCur='',ytSt=-2,ytErrCode=0,ytFail=0,plTok=0;const ytW=[];
+let tabAn,ytBg=false,ytp,ytReady,ytMode='',ytT,ytCur='',ytSt=-2,ytErrCode=0,ytFail=0,plTok=0;const ytW=[];
 const isYT=()=>idx>=0&&!!songs[idx]&&!!songs[idx].yt;
 const SPRE=/(?:open\.spotify\.com\/(?:intl-[a-z-]+\/)?|spotify:)(playlist|album|track|artist|episode|show)[\/:]([A-Za-z0-9]{22})/;
 function fakeSpec(n){
@@ -264,14 +265,36 @@ function fakeSpec(n){
  return a;
 }
 function spectrum(){
- if(ytMode==='player'&&isYT())return ytSt===1?fakeSpec(64):new Uint8Array(64);
+ if(ytMode==='player'&&isYT()){
+  if(ytSt!==1)return new Uint8Array(64);
+  if(tabAn){const a=new Uint8Array(tabAn.frequencyBinCount);tabAn.getByteFrequencyData(a);return a}
+  return fakeSpec(64);
+ }
  if(!an)return new Uint8Array(64);
  const a=new Uint8Array(an.frequencyBinCount);an.getByteFrequencyData(a);return a;
 }
 draw2();
 function ytVol(v){try{ytp&&ytp.setVolume&&ytp.setVolume(v*100)}catch(e){}}
 function ytStop(){clearTimeout(ytT);try{ytp&&ytp.pauseVideo&&ytp.pauseVideo()}catch(e){}}
-function ytShow(){$('ytbox').className=(ytMode==='player'&&!$('player').hidden&&isYT())?'vis':''}
+function ytShow(){
+ $('ytbox').className=(ytMode==='player'&&!$('player').hidden&&isYT())?'vis':'';
+ $('vizrow').hidden=!(isYT()&&!tabAn&&navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia);
+}
+async function tabViz(){
+ const m=$('vizmsg');m.textContent='';
+ try{
+  const st=await navigator.mediaDevices.getDisplayMedia({video:true,audio:true,preferCurrentTab:true,selfBrowserSurface:'include',systemAudio:'exclude'});
+  const at=st.getAudioTracks();
+  st.getVideoTracks().forEach(t=>t.stop());
+  if(!at.length){m.textContent='No se compartió el audio. Elige esta pestaña y marca «Compartir audio de la pestaña».';return}
+  ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume();
+  tabAn=ctx.createAnalyser();tabAn.fftSize=128;tabAn.smoothingTimeConstant=.75;
+  ctx.createMediaStreamSource(new MediaStream(at)).connect(tabAn);
+  at[0].onended=()=>{tabAn=null;ytShow()};
+  ytShow();
+ }catch(e){m.textContent='No se activó. Funciona en Chrome y Edge de computador; en otros navegadores las barras seguirán animadas pero no al ritmo real.'}
+}
+$('vizbtn').onclick=tabViz;
 function resetPlayer(){idx=-1;ytStop();ytMode='';ytShow();$('title').textContent='Elige una canción'}
 function ytInit(){
  return ytReady||(ytReady=new Promise((res,rej)=>{
