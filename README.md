@@ -1,40 +1,60 @@
 # ULTRATEMAS
 
-Elige tus canciones (minimo 2) y juega.
+Adivina la canción escuchando solo un trocito. Mientras menos tiempo necesites, más puntos ganas.
 
-- **Archivos locales:** abre `index.html` con doble clic y elige tus mp3, ogg, wav o flac.
-- **Playlist de YouTube:** pega el link de una playlist publica o no listada y cargala sin descargar nada. Sirve para el quiz y el reproductor. Para que YouTube la deje reproducir, abre la pagina desde internet (por ejemplo GitHub Pages) o con un servidor local (`python -m http.server`); con doble clic YouTube suele bloquearlo.
-- **Playlist de Spotify:** pega el link y se carga con el reproductor oficial de Spotify en la pestana Reproductor (no se puede usar en el quiz).
+## Cómo jugar
 
-## Cuentas y ranking (Firebase)
+1. Entra a la pestaña **Quiz**.
+2. Carga tus canciones (mínimo 2, mira las opciones abajo).
+3. Toca **Jugar**.
+4. Toca **Escuchar** y escribe el nombre de la canción. Puedes elegir una sugerencia de la lista.
+5. Si no la sabes, toca **Escuchar más** para oír un trozo más largo, o **Rendirme** para ver la respuesta.
+6. Toca **Siguiente canción** para seguir.
 
-El login, la recuperación de contraseña, el perfil con foto y el ranking Top 30 usan Firebase (plan gratis Spark). Sin configurarlo, el juego funciona igual pero sin cuentas.
+## Puntos
 
-1. Entra a https://console.firebase.google.com y crea un proyecto (puedes desactivar Analytics).
-2. **Authentication > Sign-in method**: activa **Correo/contraseña** y, si quieres, **Google**.
-3. **Authentication > Settings > Authorized domains**: agrega tu dominio de GitHub Pages (por ejemplo `tuusuario.github.io`) y tu dominio propio si lo tienes.
-4. **Firestore Database > Crear base de datos** (modo producción). En la pestaña **Rules** pega esto y publica:
+Cada ronda empieza con un trozo de 0,1 segundos. Cada vez que pides más tiempo, el trozo crece y el premio baja.
 
-```
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{db}/documents {
-    match /users/{uid} {
-      allow read: if true;
-      allow create: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.points == 0
-        && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 20
-        && request.resource.data.photo.size() <= 30000;
-      allow update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 20
-        && request.resource.data.photo.size() <= 30000
-        && request.resource.data.points >= resource.data.points
-        && request.resource.data.points <= resource.data.points + 1000;
-    }
-  }
-}
-```
+| Trozo que escuchaste | Puntos si aciertas |
+|---|---|
+| 0,1 s | 1000 |
+| 0,5 s | 800 |
+| 1 s | 650 |
+| 2 s | 500 |
+| 4 s | 350 |
+| 8 s | 200 |
+| 16 s | 100 |
 
-5. **Configuración del proyecto > Tus apps > Web (`</>`)**: registra la app y copia `apiKey`, `authDomain`, `projectId` y `appId`. Pégalos en `index.html`, en la línea `const CFG={...}`.
-6. Sube los cambios a GitHub. Las claves de Firebase para web son públicas por diseño; lo que protege tus datos son las reglas del paso 4.
+Si activas **Empezar en un punto al azar**, el trozo no parte desde el inicio de la canción (modo difícil).
 
+## Cómo cargar canciones
+
+- **Archivos de tu computador o celular:** toca **Elegir canciones** y selecciona tus archivos mp3, ogg, wav o flac. El nombre del archivo es la respuesta. Tus archivos no se suben a ningún lado.
+- **Playlist de YouTube:** pega el link de una playlist pública o no listada y toca **Cargar**. El título de cada video es la respuesta. Funciona en el quiz y en el reproductor.
+- **Playlist de Spotify:** pega el link y suena en la pestaña **Reproductor** con el reproductor oficial de Spotify. No se puede usar en el quiz.
+
+Puedes mezclar archivos y una playlist de YouTube en el mismo juego.
+
+## Reproductor
+
+En la pestaña **Reproductor** puedes escuchar tus canciones como en cualquier reproductor, con buscador, modo aleatorio, repetir, volumen y visualizador. Si cambias de pestaña, la música sigue sonando en un mini reproductor.
+
+## Cuenta y ranking
+
+Puedes jugar sin cuenta. Si quieres guardar tus puntos y aparecer en el **Top 30**:
+
+1. Toca **Iniciar sesión**.
+2. Elige **Crear cuenta** (con tu correo y un nombre de jugador) o **Continuar con Google**.
+3. Juega. Tus puntos se suman a tu total.
+
+Para sumar al ranking, la partida debe tener **20 canciones o más** cargadas.
+
+**¿Olvidaste tu contraseña?** En la pantalla de inicio de sesión escribe tu correo y toca **¿Olvidaste tu contraseña?**. Te llegará un enlace para crear una nueva (revisa también spam).
+
+**Editar perfil:** una vez dentro, toca **Editar perfil** para cambiar tu nombre y subir tu foto de perfil.
+
+## Consejos
+
+- Cuantas más canciones tengas, más variada y difícil es la partida.
+- Si una canción de YouTube no carga, puede que su dueño no permita reproducirla fuera de YouTube. Se salta sola.
+- Para que el sonido funcione bien, toca la pantalla al menos una vez antes de empezar (los navegadores bloquean el audio hasta que interactúas).
