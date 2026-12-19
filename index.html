@@ -122,8 +122,10 @@ $('files').onchange=e=>{
 $('files2').onchange=e=>{stop();cur=null;$('game').hidden=true;$('setup').hidden=false;$('files').onchange(e)};
 function tab(p){
  if(p)stop();
- if(p){if(isYT())ytMode='player'}else if(ytMode==='player'){ytStop();ytMode='quiz'}
- $('mini').hidden=p||!au.getAttribute('src')||(au.paused&&!bg);$('mt').textContent=$('title').textContent;
+ if(p&&isYT())ytMode='player';
+ const y=ytMode==='player'&&isYT();
+ $('mini').hidden=p||(y?ytSt!==1&&!ytBg:!au.getAttribute('src')||(au.paused&&!bg));$('mt').textContent=$('title').textContent;
+ if(y){$('mp').textContent=ytSt===1?'⏸':'▶';$('mini').classList.toggle('paused',ytSt!==1)}
  $('player').hidden=!p;$('quiz').hidden=p;ytShow();
  for(const [id,on] of [['tabQ',!p],['tabP',p]]){$(id).classList.toggle('main',on);$(id).setAttribute('aria-pressed',on)}
 }
@@ -137,7 +139,7 @@ function list(){
 function audioInit(){
  if(an)return;
  ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();
- an=ctx.createAnalyser();an.fftSize=128;ctx.createMediaElementSource(au).connect(an);an.connect(ctx.destination);draw2();
+ an=ctx.createAnalyser();an.fftSize=128;ctx.createMediaElementSource(au).connect(an);an.connect(ctx.destination);
 }
 function pick(i){
  if(!songs.length)return;
@@ -153,7 +155,7 @@ function pick(i){
 function step(d){pick(shuf?Math.floor(Math.random()*songs.length):idx+d)}
 function draw2(){
  requestAnimationFrame(draw2);
- const c=$('viz'),g=c.getContext('2d'),a=new Uint8Array(an.frequencyBinCount);an.getByteFrequencyData(a);
+ const c=$('viz'),g=c.getContext('2d'),a=spectrum();
  g.clearRect(0,0,c.width,c.height);g.fillStyle=getComputedStyle(c).getPropertyValue('--red');
  a.forEach((v,i)=>{const h=v/255*c.height;g.fillRect(i*c.width/a.length,c.height-h,c.width/a.length-2,h)});
 }
@@ -205,8 +207,9 @@ function play(sec){
  stop();ctx.resume();
  if(!au.paused){bg=true;au.pause()}
  if(cur.yt)return ytSnip(sec);
+ if(ytMode==='player'&&ytSt===1){ytBg=true;ytp.pauseVideo()}
  const n=ctx.createBufferSource();src=n;n.buffer=buf;n.connect(ctx.destination);
- n.onended=()=>{if(n===src&&bg){bg=false;au.play()}};
+ n.onended=()=>{if(n===src&&bg){bg=false;au.play()}if(n===src&&ytBg){ytBg=false;ytp.playVideo()}};
  n.start(0,off,sec);
 }
 function end(ok){
@@ -228,18 +231,18 @@ $('send').onclick=()=>{
 $('guess').onkeydown=e=>{if(e.key==='Enter'&&!done&&!$('send').disabled)$('send').click()};
 $('next').onclick=load;
 $('back').onclick=()=>{stop();cur=null;$('game').hidden=true;$('setup').hidden=false};
-$('mp').onclick=()=>{if(au.paused){stop();bg=false;au.play()}else au.pause()};
-$('mx').onclick=()=>{bg=false;au.pause();$('mini').classList.add('out');setTimeout(()=>{$('mini').hidden=true;$('mini').classList.remove('out')},300)};
+$('mp').onclick=()=>{if(isYT()&&ytMode==='player'){if(ytSt===1)ytp.pauseVideo();else ytp.playVideo();return}if(au.paused){stop();bg=false;au.play()}else au.pause()};
+$('mx').onclick=()=>{bg=false;au.pause();if(isYT()&&ytMode==='player')ytStop();$('mini').classList.add('out');setTimeout(()=>{$('mini').hidden=true;$('mini').classList.remove('out')},300)};
 au.addEventListener('play',()=>{$('mp').textContent='⏸';$('mini').classList.remove('paused');$('mt').textContent=$('title').textContent});
 au.addEventListener('pause',()=>{$('mp').textContent='▶';$('mini').classList.add('paused')});
 au.addEventListener('emptied',()=>{bg=false;$('mini').hidden=true});
 $('mb').onclick=()=>{stop();bg=false;step(-1)};$('mn').onclick=()=>{stop();bg=false;step(1)};
-$('ms').oninput=e=>{if(au.duration)au.currentTime=e.target.value/1000*au.duration};
-(function tick(){requestAnimationFrame(tick);if($('mini').hidden)return;if(an){const a=new Uint8Array(an.frequencyBinCount);an.getByteFrequencyData(a);
+$('ms').oninput=e=>{if(isYT()&&ytMode==='player'){const d=ytp.getDuration();if(d)ytp.seekTo(e.target.value/1000*d,true);return}if(au.duration)au.currentTime=e.target.value/1000*au.duration};
+(function tick(){requestAnimationFrame(tick);if($('mini').hidden)return;{const a=spectrum();
 const c=$('eq'),g=c.getContext('2d'),w=c.width/a.length;g.clearRect(0,0,c.width,c.height);g.fillStyle=getComputedStyle(c).getPropertyValue('--red');
 a.forEach((v,i)=>{const h=v/255*c.height;g.fillRect(i*w,c.height-h,w-2,h)})}
-const d=au.duration||0;$('ms').value=d?au.currentTime/d*1000:0;$('mtime').textContent=fmt(au.currentTime)+' / '+fmt(d)})();
-$('mv').oninput=e=>{au.volume=e.target.value;$('vol').value=e.target.value};
+let d=au.duration||0,t=au.currentTime;if(ytMode==='player'&&isYT()&&ytp&&ytp.getCurrentTime){d=ytp.getDuration()||0;t=ytp.getCurrentTime()||0}$('ms').value=d?t/d*1000:0;$('mtime').textContent=fmt(t)+' / '+fmt(d)})();
+$('mv').oninput=e=>{au.volume=e.target.value;ytVol(e.target.value);$('vol').value=e.target.value};
 $('vol').addEventListener('input',e=>$('mv').value=e.target.value);
 function fit(){
  const m=document.querySelector('main'),b=$('mini').style;
@@ -249,9 +252,23 @@ function fit(){
 }
 new ResizeObserver(fit).observe(document.querySelector('main'));addEventListener('resize',fit);
 /* ===== Playlists de YouTube / Spotify ===== */
-let ytp,ytReady,ytMode='',ytT,ytCur='',ytSt=-2,ytErrCode=0,ytFail=0,plTok=0;const ytW=[];
+let ytBg=false,ytp,ytReady,ytMode='',ytT,ytCur='',ytSt=-2,ytErrCode=0,ytFail=0,plTok=0;const ytW=[];
 const isYT=()=>idx>=0&&!!songs[idx]&&!!songs[idx].yt;
 const SPRE=/(?:open\.spotify\.com\/(?:intl-[a-z-]+\/)?|spotify:)(playlist|album|track|artist|episode|show)[\/:]([A-Za-z0-9]{22})/;
+function fakeSpec(n){
+ const t=performance.now()/1000,beat=Math.pow(Math.abs(Math.sin(t*Math.PI*2)),4),a=new Uint8Array(n);
+ for(let i=0;i<n;i++){
+  const k=Math.abs(Math.sin(t*(2.1+i%5*.7)+i*.9)*Math.sin(t*1.3+i*.37));
+  a[i]=255*Math.min(1,(.15+.45*beat+.4*k)*(1-i/n*.6));
+ }
+ return a;
+}
+function spectrum(){
+ if(ytMode==='player'&&isYT())return ytSt===1?fakeSpec(64):new Uint8Array(64);
+ if(!an)return new Uint8Array(64);
+ const a=new Uint8Array(an.frequencyBinCount);an.getByteFrequencyData(a);return a;
+}
+draw2();
 function ytVol(v){try{ytp&&ytp.setVolume&&ytp.setVolume(v*100)}catch(e){}}
 function ytStop(){clearTimeout(ytT);try{ytp&&ytp.pauseVideo&&ytp.pauseVideo()}catch(e){}}
 function ytShow(){$('ytbox').className=(ytMode==='player'&&!$('player').hidden&&isYT())?'vis':''}
@@ -278,6 +295,9 @@ function ytWaitFor(st,ms){
 function ytState(e){
  ytSt=e.data;
  if(ytMode==='player'&&isYT()){
+  if($('player').hidden){const m=$('mini');
+   if(e.data===1){m.hidden=false;m.classList.remove('paused');$('mp').textContent='⏸';$('mt').textContent=$('title').textContent}
+   else if(e.data===2){m.classList.add('paused');$('mp').textContent='▶'}}
   if(e.data===1){ytFail=0;$('pp').textContent='Pausar'}
   else if(e.data===2||e.data===5)$('pp').textContent='Reproducir';
   else if(e.data===0){if(rep){ytp.seekTo(0,true);ytp.playVideo()}else step(1)}
@@ -311,7 +331,7 @@ async function ytPick(){
 async function ytLoadQ(s){
  try{
   await ytInit();if(s!==cur)return;
-  ytMode='quiz';ytShow();ytVol($('vol').value);
+  ytMode='quiz';ytShow();ytVol($('vol').value);if(au.paused)$('mini').hidden=true;
   const w=ytWaitFor(5,4000);ytp.cueVideoById(s.yt);ytCur=s.yt;
   try{await w}catch(e){if(/^yt/.test(e.message))throw e}
   if(s!==cur)return;
