@@ -68,7 +68,15 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
 #ytbox.vis{position:relative;width:100%;height:0;padding-bottom:56.25%;opacity:1;pointer-events:auto;z-index:auto;margin:8px 0;background:#000}
 #ytbox iframe,#ytp{position:absolute;inset:0;width:100%;height:100%;border:0}
 #sp iframe{width:100%;border:0;border-radius:12px}
+
+#acct{align-items:center;margin-bottom:8px}#acct img{width:44px;height:44px;min-width:44px;border-radius:50%;object-fit:cover;border:2px solid var(--red);background:var(--box)}#acct span{flex:1;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#acct button{width:auto;margin:0;padding:8px 12px}
+dialog{background:var(--bg);color:var(--fg);border:3px solid var(--red);max-width:380px;width:calc(100% - 32px);padding:16px}dialog::backdrop{background:rgba(0,0,0,.7)}dialog h2{margin:0 0 8px;color:var(--red)}
+.lk{background:none;border:0;text-decoration:underline;padding:4px;margin:0}.am{min-height:1.2em;font-size:.9rem}
+#rank{max-width:520px;margin:0 auto;padding:0 16px 24px}#rank h2{color:var(--red);font:italic 900 1.4rem Impact,"Arial Black",sans-serif;margin:8px 0}
+#rl{list-style:none;padding:0;margin:0}#rl li{display:flex;align-items:center;gap:8px;padding:6px;border-bottom:1px solid var(--box)}#rl li.me{background:var(--box);outline:2px solid var(--red)}#rl img{width:28px;height:28px;border-radius:50%;object-fit:cover;background:var(--box);flex:none}#rl b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rl em{min-width:30px;font-style:normal}
+#pav{width:96px;height:96px;border-radius:50%;object-fit:cover;display:block;margin:8px auto;border:3px solid var(--red);background:var(--box)}
 </style></head><body><main>
+<div id="acct" class="row"></div>
 <h1>ADIVINA EL TEMA</h1>
 <nav class="row"><button id="tabQ" class="main" aria-pressed="true">Quiz</button><button id="tabP" aria-pressed="false">Reproductor</button></nav>
 <div id="ytbox"><div id="ytp"></div></div>
@@ -109,6 +117,27 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
 <ul id="songs"></ul>
 </section>
 </main>
+<aside id="rank"><h2>🏆 TOP 30</h2><button id="rr">Actualizar ranking</button><p id="rm" role="status"></p><ol id="rl"></ol></aside>
+<dialog id="dAuth"><form id="fa"><h2 id="ah">Iniciar sesión</h2>
+<div class="row"><button type="button" id="bE" class="main">Entrar</button><button type="button" id="bR">Crear cuenta</button></div>
+<input id="an" placeholder="Nombre de jugador (2 a 20 letras)" maxlength="20" autocomplete="nickname" hidden>
+<input id="ae" type="email" placeholder="Correo" autocomplete="email" required>
+<input id="ap" type="password" placeholder="Contraseña (mínimo 6)" autocomplete="current-password" required minlength="6">
+<input id="ap2" type="password" placeholder="Repite la contraseña" autocomplete="new-password" hidden>
+<label><input type="checkbox" id="asp" style="width:auto"> Mostrar contraseña</label>
+<button class="main" id="as">Entrar</button>
+<button type="button" class="lk" id="fo">¿Olvidaste tu contraseña?</button>
+<button type="button" id="goo">Continuar con Google</button>
+<p class="am" id="am" role="status"></p>
+<button type="button" id="ac">Cerrar</button></form></dialog>
+<dialog id="dProf"><form id="fp"><h2>Editar perfil</h2>
+<img id="pav" alt="Tu foto de perfil">
+<label class="f">Subir imagen<input id="pf" type="file" accept="image/*" hidden></label>
+<button type="button" id="prm">Quitar foto</button>
+<input id="pn" placeholder="Nombre de jugador" maxlength="20" required>
+<button class="main">Guardar</button>
+<p class="am" id="pm" role="status"></p>
+<button type="button" id="pc2">Cancelar</button></form></dialog>
 <aside id="mini" hidden><button id="mx" aria-label="Quitar música">✕</button><p id="mt"></p><canvas id="eq" width="480" height="90" aria-hidden="true"></canvas><input id="ms" type="range" min="0" max="1000" value="0" aria-label="Línea de tiempo"><p id="mtime">0:00 / 0:00</p><div class="row"><button id="mb" aria-label="Canción anterior">⏮</button><button id="mp" class="main" aria-label="Pausar o reproducir">⏸</button><button id="mn" aria-label="Siguiente canción">⏭</button></div><label>Volumen<input id="mv" type="range" min="0" max="1" step="0.01" value="0.8"></label></aside>
 <script>
 const $=id=>document.getElementById(id),T=[0.1,0.5,1,2,4,8,16],P=[1000,800,650,500,350,200,100];
@@ -214,7 +243,7 @@ function play(sec){
  n.start(0,off,sec);
 }
 function end(ok){
- done=true;if(ok)score+=P[lvl];draw();
+ done=true;if(ok){score+=P[lvl];window.addPts&&addPts(P[lvl])}draw();
  $('msg').textContent=(ok?'¡Correcto! +'+P[lvl]+'. ':'Fallaste. ')+'Era «'+cur.n+'».';
  $('send').disabled=$('skip').disabled=true;$('next').hidden=false;play(16);
 }
@@ -492,4 +521,111 @@ document.querySelectorAll('.plbox').forEach(b=>{
  u.onkeydown=e=>{if(e.key==='Enter')loadPL(u.value)};
  b.querySelector('.pc').onclick=()=>{if(isYT())resetPlayer();plTok++;plBusy(false);stop();cur=null;$('game').hidden=true;$('setup').hidden=false;songs=songs.filter(s=>!s.yt);refresh();plMsg('Playlist quitada.')};
 });
-</script></body></html>
+</script>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import{getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signInWithPopup,GoogleAuthProvider,sendPasswordResetEmail,signOut,updateProfile}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{getFirestore,doc,getDoc,setDoc,updateDoc,increment,collection,query,orderBy,limit,getDocs}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+/* PEGA AQUÍ LA CONFIGURACIÓN DE TU PROYECTO FIREBASE (ver README) */
+const CFG={apiKey:"PEGA_AQUI",authDomain:"PEGA_AQUI",projectId:"PEGA_AQUI",appId:"PEGA_AQUI"};
+const $=id=>document.getElementById(id),OK=!/PEGA/.test(CFG.apiKey);
+const AV="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="#400"/><circle cx="20" cy="15" r="7" fill="#f55"/><path d="M6 38c2-11 26-11 28 0z" fill="#f55"/></svg>');
+let auth,db,me=null,prof=null,pend='',mode=0,rt,newPh;
+const ER={'auth/invalid-credential':'Correo o contraseña incorrectos.','auth/wrong-password':'Correo o contraseña incorrectos.','auth/user-not-found':'Correo o contraseña incorrectos.','auth/email-already-in-use':'Ese correo ya tiene cuenta. Entra o recupera tu contraseña.','auth/weak-password':'La contraseña debe tener al menos 6 caracteres.','auth/invalid-email':'El correo no es válido.','auth/too-many-requests':'Demasiados intentos. Espera un rato y prueba de nuevo.','auth/popup-closed-by-user':'Cerraste la ventana de Google.','auth/network-request-failed':'Sin conexión a internet.','auth/unauthorized-domain':'Este dominio no está autorizado en Firebase (Authentication > Settings > Authorized domains).'};
+const er=e=>ER[e.code]||'Algo falló ('+(e.code||e.message)+').';
+const btn=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;return b};
+function acct(){
+ const a=$('acct');a.replaceChildren();
+ if(!me){const b=btn('Iniciar sesión',openAuth);b.className='main';a.append(b);return}
+ const i=new Image(),n=document.createElement('span');i.alt='';i.src=prof&&prof.photo||AV;n.textContent=prof?prof.name:'…';
+ a.append(i,n,btn('Editar perfil',openProf),btn('Salir',()=>signOut(auth)));
+}
+function setMode(r){
+ mode=r;$('an').hidden=$('ap2').hidden=!r;$('an').required=$('ap2').required=!!r;
+ $('ah').textContent=r?'Crear cuenta':'Iniciar sesión';$('as').textContent=r?'Crear cuenta':'Entrar';
+ $('bE').classList.toggle('main',!r);$('bR').classList.toggle('main',!!r);$('fo').hidden=!!r;$('am').textContent='';
+ $('ap').autocomplete=r?'new-password':'current-password';
+}
+function openAuth(){setMode(0);$('am').textContent=OK?'':'Falta configurar Firebase (mira el README).';$('dAuth').showModal()}
+$('bE').onclick=()=>setMode(0);$('bR').onclick=()=>setMode(1);$('ac').onclick=()=>$('dAuth').close();
+$('asp').onchange=e=>$('ap').type=$('ap2').type=e.target.checked?'text':'password';
+$('fa').onsubmit=async ev=>{
+ ev.preventDefault();if(!OK)return;
+ const em=$('ae').value.trim(),pw=$('ap').value,m=$('am');m.textContent='';
+ try{
+  if(mode){
+   const n=$('an').value.trim();
+   if(n.length<2||n.length>20)return m.textContent='El nombre debe tener entre 2 y 20 letras.';
+   if(pw!==$('ap2').value)return m.textContent='Las contraseñas no coinciden.';
+   pend=n;const c=await createUserWithEmailAndPassword(auth,em,pw);await updateProfile(c.user,{displayName:n});
+  }else await signInWithEmailAndPassword(auth,em,pw);
+  $('dAuth').close();
+ }catch(e){pend='';m.textContent=er(e)}
+};
+$('fo').onclick=async()=>{
+ const em=$('ae').value.trim(),m=$('am');if(!OK)return;
+ if(!em)return m.textContent='Escribe tu correo arriba y vuelve a tocar «¿Olvidaste tu contraseña?».';
+ try{await sendPasswordResetEmail(auth,em);m.textContent='Listo. Si ese correo tiene cuenta, te enviamos un enlace para crear una contraseña nueva. Revisa también la carpeta de spam.'}catch(e){m.textContent=er(e)}
+};
+$('goo').onclick=async()=>{if(!OK)return;try{await signInWithPopup(auth,new GoogleAuthProvider());$('dAuth').close()}catch(e){$('am').textContent=er(e)}};
+function openProf(){newPh=undefined;$('pn').value=prof.name;$('pav').src=prof.photo||AV;$('pm').textContent='';$('dProf').showModal()}
+$('pc2').onclick=()=>$('dProf').close();
+$('pf').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{const b=await createImageBitmap(f),c=document.createElement('canvas'),s=Math.min(b.width,b.height);c.width=c.height=96;
+  c.getContext('2d').drawImage(b,(b.width-s)/2,(b.height-s)/2,s,s,0,0,96,96);newPh=c.toDataURL('image/jpeg',.75);$('pav').src=newPh;$('pm').textContent=''}
+ catch(x){$('pm').textContent='No pude leer esa imagen.'}
+ e.target.value='';
+};
+$('prm').onclick=()=>{newPh='';$('pav').src=AV};
+$('fp').onsubmit=async ev=>{
+ ev.preventDefault();const n=$('pn').value.trim();
+ if(n.length<2||n.length>20)return $('pm').textContent='El nombre debe tener entre 2 y 20 letras.';
+ try{const d={name:n};if(newPh!==undefined)d.photo=newPh;await updateDoc(doc(db,'users',me.uid),d);Object.assign(prof,d);acct();loadRank();$('dProf').close()}
+ catch(e){$('pm').textContent='No se pudo guardar. Revisa tu conexión.'}
+};
+async function loadRank(){
+ const l=$('rl'),m=$('rm');
+ if(!OK){m.textContent='El ranking se activa al configurar Firebase.';return}
+ try{
+  const s=await getDocs(query(collection(db,'users'),orderBy('points','desc'),limit(30))),rows=s.docs.filter(d=>d.data().points>0);
+  l.replaceChildren(...rows.map((d,k)=>{
+   const x=d.data(),li=document.createElement('li'),r=document.createElement('em'),i=new Image(),n=document.createElement('b'),p=document.createElement('span');
+   li.className=me&&d.id===me.uid?'me':'';r.textContent=k<3?['🥇','🥈','🥉'][k]:(k+1)+'.';
+   i.alt='';i.src=x.photo||AV;n.textContent=x.name;p.textContent=x.points.toLocaleString('es-CL')+' pts';
+   li.append(r,i,n,p);return li;
+  }));
+  m.textContent=me&&prof?'Tus puntos totales: '+prof.points.toLocaleString('es-CL'):rows.length?'Inicia sesión para guardar tus puntos y aparecer aquí.':'Aún no hay puntos. ¡Sé el primero! Inicia sesión y juega.';
+ }catch(e){m.textContent='No pude cargar el ranking.'}
+}
+$('rr').onclick=loadRank;
+window.addPts=n=>{
+ if(!OK||!me||!prof)return;
+ updateDoc(doc(db,'users',me.uid),{points:increment(n)}).then(()=>{prof.points+=n;clearTimeout(rt);rt=setTimeout(loadRank,1200)}).catch(()=>{});
+};
+function fitR(){
+ const m=document.querySelector('main'),b=$('rank').style;
+ if(innerWidth<860)return b.cssText='';
+ const w=Math.min(m.offsetWidth,m.offsetLeft-32);
+ if(w<200)return b.cssText='';
+ b.cssText='position:fixed;left:'+(m.offsetLeft-w-16)+'px;top:'+m.offsetTop+'px;width:'+w+'px;max-height:calc(100vh - '+(m.offsetTop+16)+'px);overflow:auto;padding:0;margin:0';
+}
+new ResizeObserver(fitR).observe(document.querySelector('main'));addEventListener('resize',fitR);
+acct();
+if(OK){
+ const app=initializeApp(CFG);auth=getAuth(app);db=getFirestore(app);
+ onAuthStateChanged(auth,async u=>{
+  me=u;prof=null;acct();
+  if(u){
+   try{
+    const r=doc(db,'users',u.uid),s=await getDoc(r);
+    if(s.exists())prof=s.data();
+    else{prof={name:(pend||u.displayName||u.email.split('@')[0]).slice(0,20),photo:u.photoURL||'',points:0};await setDoc(r,prof)}
+   }catch(e){prof={name:'Jugador',photo:'',points:0}}
+   pend='';
+  }
+  acct();loadRank();
+ });
+}else loadRank();
+</script>
+</body></html>
