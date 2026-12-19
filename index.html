@@ -527,7 +527,7 @@ import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-ap
 import{getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signInWithPopup,GoogleAuthProvider,sendPasswordResetEmail,signOut,updateProfile}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import{getFirestore,doc,getDoc,setDoc,updateDoc,increment,collection,query,orderBy,limit,getDocs}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 /* PEGA AQUÍ LA CONFIGURACIÓN DE TU PROYECTO FIREBASE (ver README) */
-const CFG={apiKey:"PEGA_AQUI",authDomain:"PEGA_AQUI",projectId:"PEGA_AQUI",appId:"PEGA_AQUI"};
+const CFG={apiKey:"AIzaSyBtQ-l42ZZLtX37EMNCaM1SdAN6eNcFkdk",authDomain:"ultratemas-15042.firebaseapp.com",projectId:"ultratemas-15042",appId:"1:137520670560:web:fdf807af9aaa561c156005"};
 const $=id=>document.getElementById(id),OK=!/PEGA/.test(CFG.apiKey);
 const AV="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="#400"/><circle cx="20" cy="15" r="7" fill="#f55"/><path d="M6 38c2-11 26-11 28 0z" fill="#f55"/></svg>');
 let auth,db,me=null,prof=null,pend='',mode=0,rt,newPh;
