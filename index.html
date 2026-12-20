@@ -547,7 +547,7 @@ import{getFirestore,doc,getDoc,setDoc,updateDoc,increment,collection,query,order
 import{initializeAppCheck,ReCaptchaV3Provider}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
 /* PEGA AQUÍ LA CONFIGURACIÓN DE TU PROYECTO FIREBASE (ver README) */
 const CFG={apiKey:"AIzaSyBtQ-l42ZZLtX37EMNCaM1SdAN6eNcFkdk",authDomain:"ultratemas-15042.firebaseapp.com",projectId:"ultratemas-15042",appId:"1:137520670560:web:fdf807af9aaa561c156005"};
-const $=id=>document.getElementById(id),OK=!/PEGA/.test(CFG.apiKey);
+const Q=id=>document.getElementById(id),OK=!/PEGA/.test(CFG.apiKey);
 const AV="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="#400"/><circle cx="20" cy="15" r="7" fill="#f55"/><path d="M6 38c2-11 26-11 28 0z" fill="#f55"/></svg>');
 const okPh=p=>typeof p==='string'&&/^(data:image\/jpeg;base64,[A-Za-z0-9+\/=]+|https:\/\/lh[0-9]\.googleusercontent\.com\/[^\s"'<>]*)$/.test(p),sp=p=>okPh(p)?p:AV;
 let auth,db,me=null,prof=null,pend='',mode=0,rt,newPh;
@@ -555,72 +555,72 @@ const ER={'auth/invalid-credential':'Correo o contraseña incorrectos.','auth/wr
 const er=e=>ER[e.code]||'Algo falló ('+(e.code||e.message)+').';
 const btn=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;return b};
 function acct(){
- const a=$('acct');a.replaceChildren();
+ const a=Q('acct');a.replaceChildren();
  if(!me){const b=btn('Iniciar sesión',openAuth);b.className='main';a.append(b);return}
  const i=new Image(),n=document.createElement('span');i.alt='';i.src=sp(prof&&prof.photo);n.textContent=prof?prof.name:'…';
  a.append(i,n,btn('Editar perfil',openProf),btn('Salir',()=>signOut(auth)));
 }
 function setMode(r){
- mode=r;$('an').hidden=$('ap2').hidden=!r;$('an').required=$('ap2').required=!!r;
- $('ah').textContent=r?'Crear cuenta':'Iniciar sesión';$('as').textContent=r?'Crear cuenta':'Entrar';
- $('bE').classList.toggle('main',!r);$('bR').classList.toggle('main',!!r);$('fo').hidden=!!r;$('am').textContent='';
- $('ap').autocomplete=r?'new-password':'current-password';
+ mode=r;Q('an').hidden=Q('ap2').hidden=!r;Q('an').required=Q('ap2').required=!!r;
+ Q('ah').textContent=r?'Crear cuenta':'Iniciar sesión';Q('as').textContent=r?'Crear cuenta':'Entrar';
+ Q('bE').classList.toggle('main',!r);Q('bR').classList.toggle('main',!!r);Q('fo').hidden=!!r;Q('am').textContent='';
+ Q('ap').autocomplete=r?'new-password':'current-password';
 }
-function openAuth(){setMode(0);$('am').textContent=OK?'':'Falta configurar Firebase (mira el README).';$('dAuth').showModal()}
-$('bE').onclick=()=>setMode(0);$('bR').onclick=()=>setMode(1);$('ac').onclick=()=>$('dAuth').close();
-$('asp').onchange=e=>$('ap').type=$('ap2').type=e.target.checked?'text':'password';
-$('fa').onsubmit=async ev=>{
+function openAuth(){setMode(0);Q('am').textContent=OK?'':'Falta configurar Firebase (mira el README).';Q('dAuth').showModal()}
+Q('bE').onclick=()=>setMode(0);Q('bR').onclick=()=>setMode(1);Q('ac').onclick=()=>Q('dAuth').close();
+Q('asp').onchange=e=>Q('ap').type=Q('ap2').type=e.target.checked?'text':'password';
+Q('fa').onsubmit=async ev=>{
  ev.preventDefault();if(!OK)return;
- const em=$('ae').value.trim(),pw=$('ap').value,m=$('am');m.textContent='';
+ const em=Q('ae').value.trim(),pw=Q('ap').value,m=Q('am');m.textContent='';
  try{
   if(mode){
-   const n=$('an').value.trim();
+   const n=Q('an').value.trim();
    if(n.length<2||n.length>20)return m.textContent='El nombre debe tener entre 2 y 20 letras.';
-   if(pw!==$('ap2').value)return m.textContent='Las contraseñas no coinciden.';
+   if(pw!==Q('ap2').value)return m.textContent='Las contraseñas no coinciden.';
    pend=n;const c=await createUserWithEmailAndPassword(auth,em,pw);await updateProfile(c.user,{displayName:n});
   }else await signInWithEmailAndPassword(auth,em,pw);
-  $('dAuth').close();
+  Q('dAuth').close();
  }catch(e){pend='';m.textContent=er(e)}
 };
-$('fo').onclick=async()=>{
- const em=$('ae').value.trim(),m=$('am');if(!OK)return;
+Q('fo').onclick=async()=>{
+ const em=Q('ae').value.trim(),m=Q('am');if(!OK)return;
  if(!em)return m.textContent='Escribe tu correo arriba y vuelve a tocar «¿Olvidaste tu contraseña?».';
- try{await sendPasswordResetEmail(auth,em);$('fo').disabled=true;setTimeout(()=>$('fo').disabled=false,30000);m.textContent='Listo. Si ese correo tiene cuenta, te enviamos un enlace para crear una contraseña nueva. Revisa también la carpeta de spam.'}catch(e){m.textContent=er(e)}
+ try{await sendPasswordResetEmail(auth,em);Q('fo').disabled=true;setTimeout(()=>Q('fo').disabled=false,30000);m.textContent='Listo. Si ese correo tiene cuenta, te enviamos un enlace para crear una contraseña nueva. Revisa también la carpeta de spam.'}catch(e){m.textContent=er(e)}
 };
-$('goo').onclick=async()=>{if(!OK)return;try{await signInWithPopup(auth,new GoogleAuthProvider());$('dAuth').close()}catch(e){$('am').textContent=er(e)}};
-function openProf(){newPh=undefined;$('pn').value=prof.name;$('pav').src=sp(prof.photo);$('pm').textContent='';$('dz').hidden=true;$('dpw').value='';{const pw=me.providerData.some(x=>x.providerId==='password');$('dpw').hidden=!pw;$('dg').hidden=pw}$('dProf').showModal()}
-$('pc2').onclick=()=>$('dProf').close();
-$('dl').onclick=()=>{$('dz').hidden=!$('dz').hidden};
-$('dpw').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('dc').click()}};
-$('dc').onclick=async()=>{
- const m=$('pm');m.textContent='';
+Q('goo').onclick=async()=>{if(!OK)return;try{await signInWithPopup(auth,new GoogleAuthProvider());Q('dAuth').close()}catch(e){Q('am').textContent=er(e)}};
+function openProf(){newPh=undefined;Q('pn').value=prof.name;Q('pav').src=sp(prof.photo);Q('pm').textContent='';Q('dz').hidden=true;Q('dpw').value='';{const pw=me.providerData.some(x=>x.providerId==='password');Q('dpw').hidden=!pw;Q('dg').hidden=pw}Q('dProf').showModal()}
+Q('pc2').onclick=()=>Q('dProf').close();
+Q('dl').onclick=()=>{Q('dz').hidden=!Q('dz').hidden};
+Q('dpw').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();Q('dc').click()}};
+Q('dc').onclick=async()=>{
+ const m=Q('pm');m.textContent='';
  try{
   if(me.providerData.some(x=>x.providerId==='password')){
-   const pw=$('dpw').value;if(!pw)return m.textContent='Escribe tu contraseña para confirmar.';
+   const pw=Q('dpw').value;if(!pw)return m.textContent='Escribe tu contraseña para confirmar.';
    await reauthenticateWithCredential(me,EmailAuthProvider.credential(me.email,pw));
   }else await reauthenticateWithPopup(me,new GoogleAuthProvider());
   await deleteDoc(doc(db,'users',me.uid));
   await deleteUser(me);
-  $('dProf').close();
+  Q('dProf').close();
  }catch(e){m.textContent=er(e)}
 };
-$('pf').onchange=async e=>{
+Q('pf').onchange=async e=>{
  const f=e.target.files[0];if(!f)return;
- if(f.size>8e6){$('pm').textContent='La imagen pesa mucho (máximo 8 MB).';e.target.value='';return}
+ if(f.size>8e6){Q('pm').textContent='La imagen pesa mucho (máximo 8 MB).';e.target.value='';return}
  try{const b=await createImageBitmap(f),c=document.createElement('canvas'),s=Math.min(b.width,b.height);c.width=c.height=96;
-  c.getContext('2d').drawImage(b,(b.width-s)/2,(b.height-s)/2,s,s,0,0,96,96);newPh=c.toDataURL('image/jpeg',.75);$('pav').src=newPh;$('pm').textContent=''}
- catch(x){$('pm').textContent='No pude leer esa imagen.'}
+  c.getContext('2d').drawImage(b,(b.width-s)/2,(b.height-s)/2,s,s,0,0,96,96);newPh=c.toDataURL('image/jpeg',.75);Q('pav').src=newPh;Q('pm').textContent=''}
+ catch(x){Q('pm').textContent='No pude leer esa imagen.'}
  e.target.value='';
 };
-$('prm').onclick=()=>{newPh='';$('pav').src=AV};
-$('fp').onsubmit=async ev=>{
- ev.preventDefault();const n=$('pn').value.trim();
- if(n.length<2||n.length>20)return $('pm').textContent='El nombre debe tener entre 2 y 20 letras.';
- try{const d={name:n};if(newPh!==undefined)d.photo=newPh;await updateDoc(doc(db,'users',me.uid),d);Object.assign(prof,d);acct();loadRank();$('dProf').close()}
- catch(e){$('pm').textContent='No se pudo guardar. Revisa tu conexión.'}
+Q('prm').onclick=()=>{newPh='';Q('pav').src=AV};
+Q('fp').onsubmit=async ev=>{
+ ev.preventDefault();const n=Q('pn').value.trim();
+ if(n.length<2||n.length>20)return Q('pm').textContent='El nombre debe tener entre 2 y 20 letras.';
+ try{const d={name:n};if(newPh!==undefined)d.photo=newPh;await updateDoc(doc(db,'users',me.uid),d);Object.assign(prof,d);acct();loadRank();Q('dProf').close()}
+ catch(e){Q('pm').textContent='No se pudo guardar. Revisa tu conexión.'}
 };
 async function loadRank(){
- const l=$('rl'),m=$('rm');
+ const l=Q('rl'),m=Q('rm');
  if(!OK){m.textContent='El ranking se activa al configurar Firebase.';return}
  try{
   const s=await getDocs(query(collection(db,'users'),orderBy('points','desc'),limit(30))),rows=s.docs.filter(d=>d.data().points>0);
@@ -633,7 +633,7 @@ async function loadRank(){
   m.textContent=me&&prof?'Tus puntos totales: '+prof.points.toLocaleString('es-CL'):rows.length?'Inicia sesión para guardar tus puntos y aparecer aquí.':'Aún no hay puntos. ¡Sé el primero! Inicia sesión y juega.';
  }catch(e){m.textContent='No pude cargar el ranking.'}
 }
-$('rr').onclick=loadRank;
+Q('rr').onclick=loadRank;
 let acc=0,lastF=0,ft;
 async function flush(){
  if(!acc||!OK||!me||!prof)return;
@@ -647,7 +647,7 @@ window.addPts=n=>{
 };
 addEventListener('pagehide',flush);
 function fitR(){
- const m=document.querySelector('main'),b=$('rank').style;
+ const m=document.querySelector('main'),b=Q('rank').style;
  if(innerWidth<860)return b.cssText='';
  const w=Math.min(m.offsetWidth,m.offsetLeft-32);
  if(w<200)return b.cssText='';
