@@ -30,10 +30,12 @@ Si activas **Empezar en un punto al azar**, el trozo no parte desde el inicio de
 ## Cómo cargar canciones
 
 - **Archivos de tu computador o celular:** toca **Elegir canciones** y selecciona tus archivos mp3, ogg, wav o flac. El nombre del archivo es la respuesta. Tus archivos no se suben a ningún lado.
-- **Playlist de YouTube:** pega el link de una playlist pública o no listada y toca **Cargar**. El título de cada video es la respuesta. Funciona en el quiz y en el reproductor.
+- **Playlist de YouTube:** pega el link de una playlist pública o no listada y toca **Cargar**. El título de cada video es la respuesta. Funciona en el quiz y en el reproductor (cárgala en cada uno).
 - **Playlist de Spotify:** pega el link y suena en la pestaña **Reproductor** con el reproductor oficial de Spotify. No se puede usar en el quiz.
 
-Puedes mezclar archivos y una playlist de YouTube en el mismo juego.
+Puedes mezclar archivos y una playlist de YouTube en la misma lista.
+
+**El quiz y el reproductor tienen listas separadas:** las canciones que cargas en una pestaña no aparecen en la otra. Así el reproductor no te revela la canción que estás adivinando.
 
 ## Reproductor
 
@@ -52,6 +54,8 @@ Para sumar al ranking, la partida debe tener **20 canciones o más** cargadas.
 **¿Olvidaste tu contraseña?** En la pantalla de inicio de sesión escribe tu correo y toca **¿Olvidaste tu contraseña?**. Te llegará un enlace para crear una nueva (revisa también spam).
 
 **Editar perfil:** una vez dentro, toca **Editar perfil** para cambiar tu nombre y subir tu foto de perfil.
+
+**Borrar tu cuenta:** en **Editar perfil**, toca **Borrar mi cuenta** y confirma. Se eliminan tu perfil, tu foto y tus puntos, y no se puede deshacer.
 
 ## Consejos
 
