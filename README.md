@@ -31,6 +31,7 @@ Si activas **Empezar en un punto al azar**, el trozo no parte desde el inicio de
 
 - **Archivos de tu computador o celular:** toca **Elegir canciones** y selecciona tus archivos mp3, ogg, wav o flac. El nombre del archivo es la respuesta. Tus archivos no se suben a ningún lado.
 - **Playlist de YouTube:** pega el link de una playlist pública o no listada y toca **Cargar**. El título de cada video es la respuesta. Funciona en el quiz y en el reproductor (cárgala en cada uno).
+- **Tu cuenta de YouTube:** toca **Vincular cuenta de YouTube**, acepta el permiso de solo lectura de Google, marca con las casillas las playlists que quieras (incluye *Videos que me gustan*) y toca **Usar seleccionadas**. Sirve para las privadas también. Ver "Configurar la vinculación" más abajo.
 - **Playlist de Spotify:** pega el link y suena en la pestaña **Reproductor** con el reproductor oficial de Spotify. No se puede usar en el quiz.
 
 Puedes mezclar archivos y una playlist de YouTube en la misma lista.
@@ -62,3 +63,14 @@ Para sumar al ranking, la partida debe tener **20 canciones o más** cargadas.
 - Cuantas más canciones tengas, más variada y difícil es la partida.
 - Si una canción de YouTube no carga, puede que su dueño no permita reproducirla fuera de YouTube. Se salta sola.
 - Para que el sonido funcione bien, toca la pantalla al menos una vez antes de empezar (los navegadores bloquean el audio hasta que interactúas).
+
+## Configurar la vinculación con YouTube (una sola vez)
+
+El botón necesita un ID de cliente de Google. Es un dato público, no es una contraseña.
+
+1. En Google Cloud (proyecto `ultratemas-15042`), activa **YouTube Data API v3** en la Biblioteca de APIs.
+2. En **Credenciales**, crea un **ID de cliente de OAuth** de tipo **Aplicación web**. En **Orígenes autorizados de JavaScript** agrega la dirección de tu página, por ejemplo `https://ultratemas.ultratemas-support.workers.dev`.
+3. En la pantalla de consentimiento (**Google Auth Platform**), agrega el permiso `youtube.readonly` y, mientras la app esté en modo de prueba, agrega las cuentas de Google que podrán vincular como **usuarios de prueba**.
+4. Copia el ID de cliente (termina en `.apps.googleusercontent.com`) y pégalo en `index.html`, en la línea `const YT_CLIENT_ID=''`.
+
+Mientras la app esté en modo de prueba solo pueden vincular las cuentas que agregaste como usuarios de prueba. Para abrirla a cualquier persona, Google exige verificar la app.

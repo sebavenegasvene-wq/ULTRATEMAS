@@ -65,6 +65,9 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
 .pm,.pn{margin:6px 0 0;font-size:.9rem}
 .pm{min-height:1.3em}
 .pn{opacity:.75}
+.yl{margin-top:10px;border-top:1px dashed var(--red);padding-top:10px}
+.ylc{max-height:220px;overflow:auto;margin:6px 0}
+.ylc label{display:flex;gap:8px;align-items:center;margin:4px 0}
 #ytbox{position:fixed;right:0;bottom:0;width:200px;height:200px;opacity:0;pointer-events:none;z-index:-1}
 #ytbox.vis{position:relative;width:100%;height:0;padding-bottom:56.25%;opacity:1;pointer-events:auto;z-index:auto;margin:8px 0;background:#000}
 #ytbox iframe,#ytp{position:absolute;inset:0;width:100%;height:100%;border:0}
@@ -523,14 +526,140 @@ async function loadSpotify(type,id){
  try{const r=await fetch('https://open.spotify.com/oembed?url='+encodeURIComponent(url)),j=await r.json();if(j.title)$('spt').textContent=j.title+' (Spotify)'}catch(e){}
 }
 $('spx').onclick=()=>{$('spf').removeAttribute('src');$('sp').hidden=true};
+/* ===== Vincular cuenta de YouTube (solo lectura) ===== */
+const YT_CLIENT_ID='137520670560-hqoc1rsp22u1qjjee6or48p1ngfrk445.apps.googleusercontent.com'; /* pega aquí tu ID de cliente OAuth: termina en .apps.googleusercontent.com */
+let ylTok='',ylExp=0,ylLists=null,ylGsi=null;
+function ylLoadGsi(){
+ return ylGsi||(ylGsi=new Promise((res,rej)=>{
+  if(window.google&&google.accounts&&google.accounts.oauth2)return res();
+  const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';
+  s.onload=()=>res();s.onerror=()=>{ylGsi=null;rej(new Error('net'))};document.head.append(s);
+ }));
+}
+async function ylToken(){
+ if(ylTok&&Date.now()<ylExp-60000)return ylTok;
+ await ylLoadGsi();
+ return new Promise((res,rej)=>{
+  google.accounts.oauth2.initTokenClient({
+   client_id:YT_CLIENT_ID,scope:'https://www.googleapis.com/auth/youtube.readonly',
+   callback:r=>{if(r.error)return rej(new Error(r.error));ylTok=r.access_token;ylExp=Date.now()+(+r.expires_in||3600)*1000;res(ylTok)},
+   error_callback:e=>rej(new Error((e&&e.type)||'popup_closed'))
+  }).requestAccessToken();
+ });
+}
+async function ylApi(path,params){
+ const u=new URL('https://www.googleapis.com/youtube/v3/'+path);
+ for(const k in params)u.searchParams.set(k,params[k]);
+ const r=await fetch(u,{headers:{Authorization:'Bearer '+ylTok}});
+ const j=await r.json().catch(()=>({}));
+ if(!r.ok){
+  const x=j.error&&j.error.errors&&j.error.errors[0];
+  const e=new Error('api'+r.status);e.status=r.status;e.reason=(x&&x.reason)||'';e.detail=(j.error&&j.error.message)||'';throw e;
+ }
+ return j;
+}
+function ylErr(e){
+ const m=(e&&e.message)||'';
+ if(m==='access_denied')return 'No diste el permiso, o tu cuenta no está en la lista de usuarios de prueba de la app.';
+ if(m==='popup_closed'||m==='popup_failed_to_open')return 'La ventana de Google se cerró o el navegador la bloqueó. Permite ventanas emergentes para este sitio e inténtalo de nuevo.';
+ if(m==='net')return 'No se pudo conectar con Google. Revisa tu conexión.';
+ if(e.status===401){ylTok='';return 'Tu sesión de YouTube expiró. Vuelve a tocar «Vincular cuenta de YouTube».'}
+ if(e.status===403&&(e.reason==='accessNotConfigured'||/has not been used|disabled/i.test(e.detail||'')))return 'La API de YouTube no está activada en el proyecto de Google Cloud.';
+ if(e.status===403&&e.reason==='insufficientPermissions')return 'Faltó el permiso para ver tus playlists. Vuelve a vincular y deja marcada la casilla de YouTube.';
+ if(e.status===403&&/quota/i.test(e.reason||''))return 'Se agotó la cuota diaria de YouTube. Inténtalo mañana.';
+ return 'No se pudo leer tu cuenta de YouTube.';
+}
+async function ylFetchLists(){
+ const out=[];let pt='';
+ do{
+  const j=await ylApi('playlists',{part:'snippet,contentDetails',mine:'true',maxResults:'50',...(pt?{pageToken:pt}:{})});
+  for(const p of j.items||[])out.push({id:p.id,n:p.snippet.title,c:p.contentDetails.itemCount});
+  pt=j.nextPageToken||'';
+ }while(pt&&out.length<200);
+ try{
+  const j=await ylApi('channels',{part:'contentDetails',mine:'true'});
+  const l=j.items&&j.items[0]&&j.items[0].contentDetails.relatedPlaylists.likes;
+  if(l)out.unshift({id:l,n:'Videos que me gustan',c:null});
+ }catch(e){}
+ return out;
+}
+async function ylItems(id,prog){
+ const out=[];let pt='';
+ do{
+  const j=await ylApi('playlistItems',{part:'snippet,status',playlistId:id,maxResults:'50',...(pt?{pageToken:pt}:{})});
+  for(const it of j.items||[]){
+   const s=it.snippet||{},v=s.resourceId&&s.resourceId.videoId;
+   if(!v||!s.title||s.title==='Private video'||s.title==='Deleted video'||(it.status&&it.status.privacyStatus==='private'))continue;
+   out.push({yt:v,...ytClean(s.title)});
+  }
+  pt=j.nextPageToken||'';prog&&prog(out.length);
+ }while(pt&&out.length<500);
+ return out;
+}
+function ylRender(b){
+ const yc=b.querySelector('.ylc');yc.textContent='';
+ for(const p of ylLists||[]){
+  const l=document.createElement('label'),i=document.createElement('input');
+  i.type='checkbox';i.value=p.id;i.style.width='auto';
+  l.append(i,' '+p.n+(p.c!=null?' ('+p.c+')':''));yc.append(l);
+ }
+ b.querySelector('.ylp').hidden=!(ylLists&&ylLists.length);
+ b.querySelector('.ylb').textContent='Actualizar mis playlists';
+}
+async function ylLink(b){
+ PB=b;
+ if(!YT_CLIENT_ID)return plMsg('Falta configurar el ID de cliente de Google para vincular YouTube (mira el README).');
+ const btn=b.querySelector('.ylb');btn.disabled=true;
+ try{
+  plMsg('Abriendo Google…');await ylToken();
+  plMsg('Leyendo tus playlists…');ylLists=await ylFetchLists();
+  document.querySelectorAll('.pl').forEach(ylRender);
+  plMsg(ylLists.length?'Marca las playlists que quieras usar y toca «Usar seleccionadas».':'No encontré playlists en esa cuenta.');
+ }catch(e){plMsg(ylErr(e))}
+ finally{btn.disabled=false}
+}
+async function ylUse(b,k){
+ PB=b;
+ const sel=[...b.querySelectorAll('.ylc input:checked')].map(i=>({id:i.value,n:ylLists.find(p=>p.id===i.value).n}));
+ if(!sel.length)return plMsg('Marca al menos una playlist.');
+ const btn=b.querySelector('.yla');btn.disabled=true;
+ try{
+  await ylToken();
+  const all=[],seen=new Set();
+  for(const p of sel){
+   const it=await ylItems(p.id,c=>plMsg('Leyendo «'+p.n+'»… '+c+' canciones'));
+   for(const s of it)if(!seen.has(s.yt)){seen.add(s.yt);all.push(s)}
+  }
+  if(!all.length)return plMsg('No encontré videos disponibles en esas playlists.');
+  if(k==='p'&&isYT())resetPlayer();
+  setYT(all,k);
+  plMsg('Listo: '+all.length+' canciones de tus playlists. '+(k==='q'?(all.length<2?'Para el quiz necesitas al menos 2.':'Ya puedes jugar.'):'Ya puedes escucharlas aquí.'));
+ }catch(e){plMsg(ylErr(e))}
+ finally{btn.disabled=false}
+}
+function ylUnlink(b){
+ PB=b;
+ try{ylTok&&window.google&&google.accounts.oauth2.revoke(ylTok,()=>{})}catch(e){}
+ ylTok='';ylExp=0;ylLists=null;
+ document.querySelectorAll('.pl').forEach(x=>{x.querySelector('.ylp').hidden=true;x.querySelector('.ylc').textContent='';x.querySelector('.ylb').textContent='Vincular cuenta de YouTube'});
+ plMsg('Cuenta desvinculada. Las canciones que ya cargaste siguen en la lista.');
+}
 document.querySelectorAll('.plbox').forEach(b=>{
  b.className='plbox pl';const q=!!b.closest('#quiz');
  b.innerHTML='<p class="pt">Cargar playlist de YouTube'+(q?'':' o Spotify')+'</p>'
   +'<div class="row"><input class="pu" type="url" placeholder="Pega el link de la playlist" autocomplete="off" aria-label="Link de la playlist"><button class="main pb">Cargar</button></div>'
   +'<p class="pm" role="status"></p>'
   +'<p class="pn">'+(q?'YouTube: playlists públicas o no listadas. Spotify no funciona en el quiz.':'YouTube o Spotify (Spotify suena con su reproductor oficial).')+(location.protocol==='file:'?' Aviso: YouTube suele bloquear la reproducción si abres la página con doble clic; funciona desde internet (GitHub Pages) o con un servidor local.':'')+'</p>'
+  +'<div class="yl"><button class="ylb">Vincular cuenta de YouTube</button>'
+  +'<div class="ylp" hidden><p class="pn">Tus playlists. Marca las que quieras usar:</p><div class="ylc"></div><div class="row"><button class="main yla">Usar seleccionadas</button><button class="ylx">Desvincular</button></div></div>'
+  +'<p class="pn">Solo lectura: el permiso lo das tú en Google y el acceso se queda en tu navegador. Al vincular aceptas los <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">Términos de YouTube</a> y la <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Política de Google</a>.</p></div>'
   +'<button class="pc" hidden>Quitar playlist de YouTube</button>';
  const u=b.querySelector('.pu');
+ const yb=b.querySelector('.ylb');
+ yb.onpointerenter=yb.onfocus=yb.ontouchstart=()=>{if(YT_CLIENT_ID)ylLoadGsi().catch(()=>{})};
+ yb.onclick=()=>ylLink(b);
+ b.querySelector('.yla').onclick=()=>ylUse(b,q?'q':'p');
+ b.querySelector('.ylx').onclick=()=>ylUnlink(b);
  b.querySelector('.pb').onclick=()=>loadPL(u.value,b);
  u.onkeydown=e=>{if(e.key==='Enter')loadPL(u.value,b)};
  b.querySelector('.pc').onclick=()=>{
