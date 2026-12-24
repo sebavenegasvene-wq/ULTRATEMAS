@@ -52,6 +52,18 @@ button:hover:not(:disabled),label.f:hover{box-shadow:0 0 12px var(--red)}
 #ms{width:100%;padding:0;accent-color:var(--red)}
 #mini button:active{transform:scale(.94)}
 @media(prefers-reduced-motion:reduce){#mini,#mini.out,#eq i{animation:none}}
+#pbd{position:relative;display:flex;align-items:baseline;justify-content:flex-end;gap:8px;margin:0 0 6px;font-weight:800;transform-origin:100% 100%}
+#pbd small{opacity:.75;font-weight:600}
+#pnum{display:inline-block;min-width:3ch;text-align:right;font:italic 900 2rem/1 Impact,"Arial Black",sans-serif;color:var(--red)}
+#pbd.hit{animation:pbhit .5s cubic-bezier(.2,.8,.3,1)}
+@keyframes pbhit{0%{transform:scale(1,1)}22%{transform:scale(1.2,.7)}55%{transform:scale(.94,1.14)}100%{transform:scale(1,1)}}
+#pnum.flash{animation:pbflash .95s ease-out}
+@keyframes pbflash{0%{text-shadow:0 0 0 transparent;transform:scale(1)}30%{text-shadow:0 0 14px var(--red),0 0 30px var(--red);transform:scale(1.3)}100%{text-shadow:0 0 0 transparent;transform:scale(1)}}
+.pfly{position:absolute;z-index:5;pointer-events:none;white-space:nowrap;padding:3px 12px;border-radius:999px;background:var(--red);color:#fff;font:italic 900 1.5rem/1.1 Impact,"Arial Black",sans-serif;box-shadow:0 0 18px var(--red);opacity:0}
+.pspk{position:absolute;z-index:4;pointer-events:none;width:7px;height:7px;border-radius:50%;background:var(--red)}
+.pspk:nth-of-type(3n){background:#ffcc00}
+.pring{position:absolute;z-index:4;pointer-events:none;width:46px;height:46px;border:3px solid var(--red);border-radius:50%}
+@media(prefers-reduced-motion:reduce){#pbd.hit,#pnum.flash{animation:none}}
 @media(min-width:860px){#mini{position:absolute;display:flex;flex-direction:column;justify-content:center;padding:24px 16px}#mini #eq{flex:1;max-height:220px;min-height:44px}#mt{font-size:1.3rem}}
 #mv{width:100%;padding:0;accent-color:var(--red)}
 #mini #eq{width:100%;height:90px;flex:none;display:block}
@@ -95,6 +107,7 @@ dialog{background:var(--bg);color:var(--fg);border:3px solid var(--red);max-widt
 <button class="main" id="start" disabled>Jugar</button>
 </section>
 <section id="game" hidden>
+<div id="pbd" hidden><small>Tus puntos</small><b id="pnum">0</b></div>
 <p id="info"></p>
 <div id="steps"></div>
 <button class="main" id="play">Escuchar</button>
@@ -685,7 +698,7 @@ const ER={'auth/invalid-credential':'Correo o contraseña incorrectos.','auth/wr
 const er=e=>ER[e.code]||'Algo falló ('+(e.code||e.message)+').';
 const btn=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;return b};
 function acct(){
- const a=Q('acct');a.replaceChildren();
+ const a=Q('acct');a.replaceChildren();pbShow();
  if(!me){const b=btn('Iniciar sesión',openAuth);b.className='main';a.append(b);return}
  const i=new Image(),n=document.createElement('span');i.alt='';i.src=sp(prof&&prof.photo);n.textContent=prof?prof.name:'…';
  a.append(i,n,btn('Editar perfil',openProf),btn('Salir',()=>signOut(auth)));
@@ -765,6 +778,57 @@ async function loadRank(){
 }
 Q('rr').onclick=loadRank;
 let acc=0,lastF=0,ft;
+/* ===== Animación de puntos del ranking ===== */
+let disp=0,pbQ=Promise.resolve();
+const nf=n=>n.toLocaleString('es-CL');
+const pbAnimate=(el,k,o)=>el.animate?el.animate(k,o).finished.catch(()=>{}):Promise.resolve();
+function pbShow(){
+ const b=Q('pbd');b.hidden=!(OK&&me&&prof);
+ if(!b.hidden){disp=prof.points+acc;Q('pnum').textContent=nf(disp)}
+}
+function pbBurst(b,x,y){
+ const ring=document.createElement('i');ring.className='pring';ring.style.left=x+'px';ring.style.top=y+'px';b.append(ring);
+ pbAnimate(ring,[{transform:'translate(-50%,-50%) scale(.2)',opacity:.9},{transform:'translate(-50%,-50%) scale(2.8)',opacity:0}],{duration:600,easing:'ease-out'}).then(()=>ring.remove());
+ for(let i=0;i<14;i++){
+  const p=document.createElement('i'),a=Math.PI*2*i/14+Math.random()*.4,d=34+Math.random()*38;
+  p.className='pspk';p.style.left=x+'px';p.style.top=y+'px';b.append(p);
+  pbAnimate(p,[{transform:'translate(-50%,-50%) scale(1)',opacity:1},{transform:'translate(calc(-50% + '+Math.cos(a)*d+'px),calc(-50% + '+Math.sin(a)*d+'px)) scale(.2)',opacity:0}],{duration:520+Math.random()*260,easing:'cubic-bezier(.1,.8,.3,1)'}).then(()=>p.remove());
+ }
+}
+function pbCount(a,z,ms){
+ return new Promise(r=>{
+  const t0=performance.now(),num=Q('pnum');
+  const f=t=>{const k=Math.min(1,(t-t0)/ms),e=1-Math.pow(1-k,3);num.textContent=nf(Math.round(a+(z-a)*e));k<1?requestAnimationFrame(f):r()};
+  requestAnimationFrame(f);
+ });
+}
+async function pbAnim(from,n){
+ const b=Q('pbd'),num=Q('pnum');
+ if(b.hidden||matchMedia('(prefers-reduced-motion:reduce)').matches){num.textContent=nf(from+n);return}
+ num.textContent=nf(from);
+ const fly=document.createElement('div');fly.className='pfly';fly.textContent='+'+nf(n);b.append(fly);
+ const br=b.getBoundingClientRect(),nr=num.getBoundingClientRect();
+ const cx=nr.left-br.left+nr.width/2,cy=nr.top-br.top+nr.height/2;
+ fly.style.left=cx+'px';fly.style.top=(cy-fly.offsetHeight/2)+'px';
+ /* aparece arriba, se queda un momento y cae sobre el número */
+ await pbAnimate(fly,[
+  {transform:'translate(-50%,-130px) scale(.3)',opacity:0,offset:0},
+  {transform:'translate(-50%,-116px) scale(1.25)',opacity:1,offset:.28,easing:'ease-out'},
+  {transform:'translate(-50%,-108px) scale(1)',opacity:1,offset:.62,easing:'cubic-bezier(.6,0,1,.5)'},
+  {transform:'translate(-50%,0) scale(.9)',opacity:1,offset:1}
+ ],{duration:1100,fill:'forwards'});
+ fly.remove();
+ /* choque: el contador se aplasta, salen chispas y se suma */
+ b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit');
+ num.classList.remove('flash');void num.offsetWidth;num.classList.add('flash');
+ pbBurst(b,cx,cy);
+ await pbCount(from,from+n,700);
+ num.textContent=nf(from+n);
+}
+window.pbWin=n=>{
+ const from=disp;disp+=n;
+ pbQ=pbQ.then(()=>pbAnim(from,n)).catch(()=>{Q('pnum').textContent=nf(disp)});
+};
 async function flush(){
  if(!acc||!OK||!me||!prof)return;
  const n=acc;acc=0;
@@ -773,7 +837,7 @@ async function flush(){
 }
 window.addPts=n=>{
  if(!OK||!me||!prof)return;
- acc+=n;clearTimeout(ft);ft=setTimeout(flush,Math.max(lastF+12000-Date.now(),500));
+ acc+=n;pbWin(n);clearTimeout(ft);ft=setTimeout(flush,Math.max(lastF+12000-Date.now(),500));
 };
 addEventListener('pagehide',flush);
 function fitR(){
