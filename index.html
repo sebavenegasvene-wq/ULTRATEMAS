@@ -85,6 +85,14 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
 #ytbox iframe,#ytp{position:absolute;inset:0;width:100%;height:100%;border:0}
 #ytbox.ytside{position:fixed;height:auto;padding-bottom:0;aspect-ratio:16/9;margin:0;z-index:20;border:3px solid #000;box-shadow:8px 8px 0 #000;box-sizing:content-box}
 body.ytrev #mini{visibility:hidden}
+#ytbox.rv{animation:ytIn .85s cubic-bezier(.2,.85,.25,1) both}
+@keyframes ytIn{
+0%{opacity:0;transform:translateX(-70px) scale(.8) rotate(-3deg);clip-path:inset(-12px 100% -24px -12px);box-shadow:0 0 0 0 var(--red)}
+55%{opacity:1;transform:translateX(10px) scale(1.04) rotate(.6deg);clip-path:inset(-12px -24px -24px -12px);box-shadow:8px 8px 0 #000,0 0 46px 8px var(--red)}
+100%{opacity:1;transform:none;clip-path:inset(-12px -24px -24px -12px);box-shadow:8px 8px 0 #000}}
+#ytbox.ytout{animation:ytOut .36s cubic-bezier(.5,0,.9,.5) both;pointer-events:none}
+@keyframes ytOut{from{opacity:1;transform:none;clip-path:inset(-12px -24px -24px -12px)}to{opacity:0;transform:translateX(-50px) scale(.85) rotate(-2deg);clip-path:inset(-12px -24px -24px 100%)}}
+@media(prefers-reduced-motion:reduce){#ytbox.rv,#ytbox.ytout{animation:none}}
 #sp iframe{width:100%;border:0;border-radius:12px}
 
 #acct{align-items:center;margin-bottom:8px}#acct img{width:44px;height:44px;min-width:44px;border-radius:50%;object-fit:cover;border:2px solid var(--red);background:var(--box)}#acct span{flex:1;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#acct button{width:auto;margin:0;padding:8px 12px}
@@ -232,9 +240,10 @@ $('start').onclick=()=>{
  $('list').replaceChildren(...[...new Set(qs.map(s=>s.n))].sort().map(n=>new Option(n)));
  queue=[];score=0;round=0;$('setup').hidden=true;$('game').hidden=false;load();
 };
-function stop(){try{src&&src.stop()}catch(e){}}
+function stop(){try{src&&src.stop()}catch(e){}if(ytMode==='quiz'){clearTimeout(ytT);try{ytp&&ytp.pauseVideo()}catch(e){}}}
 async function load(){
  stop();
+ if(bg){bg=false;au.play().catch(()=>{})}
  if(!queue.length)queue=[...qs].sort(()=>Math.random()-.5);
  const s=cur=queue.pop();round++;lvl=0;done=false;buf=null;ytRev=false;ytShow();
  $('next').hidden=true;$('guess').value='';$('msg').textContent='Cargando…';
@@ -273,13 +282,13 @@ function play(sec){
 function end(ok){
  done=true;ytRev=!!cur.yt;if(ok){score+=P[lvl];window.addPts&&qs.length>=20&&addPts(P[lvl])}draw();
  $('msg').textContent=(ok?'¡Correcto! +'+P[lvl]+'. ':'Fallaste. ')+'Era «'+cur.n+'».';
- $('send').disabled=$('skip').disabled=true;$('next').hidden=false;play(16);
+ $('send').disabled=$('skip').disabled=true;$('next').hidden=false;play(cur.yt?Infinity:16);
 }
 function more(txt){
  if(lvl>=T.length-1)return end(false);
  lvl++;draw();$('msg').textContent=txt;play(T[lvl]);
 }
-$('play').onclick=()=>play(T[lvl]);
+$('play').onclick=()=>play(done&&cur.yt?Infinity:T[lvl]);
 $('skip').onclick=()=>more('');
 $('send').onclick=()=>{
  const g=norm($('guess').value);
@@ -333,7 +342,7 @@ function spectrum(){
 draw2();
 function ytVol(v){try{ytp&&ytp.setVolume&&ytp.setVolume(v*100)}catch(e){}}
 function ytStop(){clearTimeout(ytT);try{ytp&&ytp.pauseVideo&&ytp.pauseVideo()}catch(e){}}
-let ytRev=false;
+let ytRev=false,ytOutT;
 function ytFit(){
  const b=$('ytbox');
  if(!b.classList.contains('ytside')){b.style.cssText='';return}
@@ -345,9 +354,16 @@ function ytShow(){
   rv=ytRev&&ytMode==='quiz'&&!$('quiz').hidden&&!!cur&&!!cur.yt;
  let k='';
  if(pl)k='vis';
- else if(rv){const m=document.querySelector('main').getBoundingClientRect();k=innerWidth-m.right-40>=300?'vis ytside':'vis'}
- b.className=k;ytFit();
- document.body.classList.toggle('ytrev',k==='vis ytside');
+ else if(rv){const m=document.querySelector('main').getBoundingClientRect();k=(innerWidth-m.right-40>=300?'vis ytside':'vis')+' rv'}
+ if(b.classList.contains('ytout')&&!rv)return;
+ clearTimeout(ytOutT);
+ if(b.classList.contains('rv')&&!rv&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
+  b.classList.add('ytout');
+  ytOutT=setTimeout(()=>{b.className=k;ytFit();document.body.classList.remove('ytrev')},380);
+ }else{
+  b.className=k;ytFit();
+  document.body.classList.toggle('ytrev',k.includes('ytside'));
+ }
  $('vizrow').hidden=!(isYT()&&!tabAn&&navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia);
 }
 async function tabViz(){
@@ -424,6 +440,7 @@ async function ytPick(){
 async function ytLoadQ(s){
  try{
   await ytInit();if(s!==cur)return;
+  if($('ytbox').classList.contains('ytout')){await new Promise(r=>setTimeout(r,400));if(s!==cur)return}
   ytMode='quiz';ytShow();ytVol($('vol').value);if(au.paused)$('mini').hidden=true;
   const w=ytWaitFor(5,4000);ytp.cueVideoById(s.yt);ytCur=s.yt;
   try{await w}catch(e){if(/^yt/.test(e.message))throw e}
@@ -445,7 +462,7 @@ async function ytSnip(sec){
  try{await w}catch(e){
   if(/^yt/.test(e.message)&&me===cur){$('msg').textContent=ytMsg(e)+' («'+me.n+'»).';$('next').hidden=false;return}
  }
- if(me!==cur)return;
+ if(me!==cur||!isFinite(sec))return;
  ytT=setTimeout(()=>{try{ytp.pauseVideo()}catch(e){}if(bg){bg=false;au.play()}},sec*1000);
 }
 setInterval(()=>{
